@@ -29,6 +29,18 @@ def parse_tw_datetime(tw_str: str):
         return None
 
 
+def parse_tw_date(tw_str: str):
+    """把民國年日期字串轉成 date，例如 '115.05.28'"""
+    if not tw_str:
+        return None
+    try:
+        parts = tw_str.strip().split(".")
+        year = int(parts[0]) + 1911
+        return datetime(year, int(parts[1]), int(parts[2])).date()
+    except Exception:
+        return None
+
+
 def get_connection():
     """建立資料庫連線"""
     return psycopg2.connect(os.getenv("DATABASE_URL"))
@@ -45,6 +57,7 @@ def insert_power_snapshot(conn, records: list, raw_json: dict) -> int:
     for record in records:
         data.update(record)
     data["publish_time"] = parse_tw_datetime(data.get("publish_time"))
+    data["yday_date"] = parse_tw_date(data.get("yday_date"))
 
     with conn.cursor() as cur:
         cur.execute(
