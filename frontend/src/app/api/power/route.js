@@ -1,24 +1,30 @@
 export async function GET() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+
+  // 從 Supabase 查最新一筆 power_snapshots
   const res = await fetch(
-    "https://www.taipower.com.tw/d006/loadGraph/loadGraph/data/loadpara.json",
+    `${url}/rest/v1/power_snapshots?order=fetched_at.desc&limit=1`,
     {
       headers: {
-        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        apikey: key,
+        Authorization: `Bearer ${key}`,
       },
     }
   );
-  const data = await res.json();
-  const records = data.records;
+
+  const rows = await res.json();
+  const r = rows[0];
 
   return Response.json({
-    current_load: records[0].curr_load,
-    util_rate: records[0].curr_util_rate,
-    max_supply: records[1].fore_maxi_sply_capacity,
-    peak_load: records[1].fore_peak_dema_load,
-    reserve_rate: records[1].fore_peak_resv_rate,
-    reserve_indicator: records[1].fore_peak_resv_indicator,
-    peak_hour_range: records[1].fore_peak_hour_range,
-    updated_at: records[1].publish_time,
-    real_max_supply: records[3].real_hr_maxi_sply_capacity,
+    current_load: r.curr_load,
+    util_rate: r.curr_util_rate,
+    max_supply: r.fore_maxi_sply_capacity,
+    peak_load: r.fore_peak_dema_load,
+    reserve_rate: r.fore_peak_resv_rate,
+    reserve_indicator: r.fore_peak_resv_indicator,
+    peak_hour_range: r.fore_peak_hour_range,
+    updated_at: r.publish_time,
+    real_max_supply: r.real_hr_maxi_sply_capacity,
   });
 }
