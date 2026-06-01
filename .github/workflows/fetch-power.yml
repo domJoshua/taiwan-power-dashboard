@@ -2,8 +2,8 @@ name: Fetch Taiwan Power Data
 
 on:
   # schedule:
-  #   - cron: '*/30 * * * *'    ← 先關掉，停止 403 轟炸
-  workflow_dispatch:             ← 保留，之後要手動測還能用
+  #   - cron: '*/30 * * * *'
+  workflow_dispatch:
 
 jobs:
   fetch:
