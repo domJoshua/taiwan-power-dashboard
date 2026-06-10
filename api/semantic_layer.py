@@ -35,6 +35,15 @@ SEMANTIC_LAYER = {
             "但目前被誤標為 UTC。做時間範圍查詢若用 publish_time,需注意差 8 小時。"
             "建議時間查詢一律用 fetched_at。"
         ),
+        "預估值(fore_*)的時間範圍(重要)": (
+            "fore_* 系列(fore_peak_dema_load / fore_maxi_sply_capacity / "
+            "fore_peak_resv_* 等)是台電對「當天」最高用電時段的預估"
+            "(今日尖峰通常落在午後到傍晚)。\n"
+            "⚠ 只代表「今天」,不代表明天或未來任何一天。\n"
+            "⚠ 若使用者問「明天/未來會不會缺電、明天尖峰多少」等未來問題,"
+            "本資料庫沒有未來資料,應判定為答不了(失敗D),老實說查不到,"
+            "不可拿 fore_*(今日預估)冒充未來答案。"
+        ),
     },
     # ───────────────────────────────────────────────────────────
     # 各表語意
@@ -53,7 +62,14 @@ SEMANTIC_LAYER = {
                 "fore_peak_dema_load": "今日預估尖峰負載。單位萬瓩。",
                 "fore_peak_resv_capacity": "今日預估尖峰備轉容量。單位萬瓩。",
                 "fore_peak_resv_rate": "今日預估尖峰備轉容量率,0-100 百分數。",
-                "fore_peak_resv_indicator": "備轉容量燈號:G=綠/Y=黃/O=橘/R=紅,供電餘裕由寬到緊(綠最寬鬆,紅最吃緊)。",
+                "fore_peak_resv_indicator": (
+                    "備轉容量燈號,依台電官方備轉容量率門檻劃分(數值來源:台電官方):\n"
+                    "  G 綠燈:備轉容量率 ≥ 10%(供電充裕)\n"
+                    "  Y 黃燈:7% ~ 10%(供電吃緊)\n"
+                    "  O 橘燈:6% ~ 7%(供電警戒)\n"
+                    "  R 紅燈:< 6%(限電警戒)\n"
+                    "⚠ 描述燈號含義時只能用上述官方門檻,不可自行推算或合併區間。"
+                ),
                 "fore_peak_hour_range": "預估尖峰時段(文字,如 '13:00-16:00')。",
                 "yday_date": "昨日日期。⚠ yday_* 這組欄位只存「昨天」一天的預算值;若使用者問「更早的某一天/某段期間」,yday_* 無能為力,應改去查時序資料(用 fetched_at 篩時間範圍),不要硬用 yday_*。",
                 "yday_maxi_sply_capacity": "昨日最大供電能力。單位萬瓩。",
@@ -102,7 +118,7 @@ SEMANTIC_LAYER = {
                 "sub_type": "能源子類別。",
                 "unit_name": "機組名稱(如 '麥寮#3')。⚠ 部分名稱含 HTML 實體 '&amp;'(代表 '&',如 '台中Gas3&amp;4')。",
                 "capacity_mw": "該機組裝置容量,單位 MW。",
-                "output_mw": "該機組實際出力,單位 MW。",
+                "output_mw": "該機組實際出力,單位 MW。⚠ 可能為 NULL(機組未運轉/未回報);做 MAX/MIN/排序取極值時,需排除 NULL(WHERE output_mw IS NOT NULL)或用 ORDER BY ... DESC NULLS LAST,否則 NULL 會被當成最大擠到最前。",
                 "output_ratio": "出力率(output ÷ capacity),0-100 百分數。",
                 "note": "備註(文字)。",
             },
@@ -154,5 +170,22 @@ SEMANTIC_LAYER = {
                 "        若是算「各能源別佔比」需加總,記得用 src.source_type IN (12種能源別) 圈定,避開機組雜訊。"
             ),
         },
+        {
+            "question": "目前出力最大的發電機組是哪一台?",
+            "sql": (
+                "SELECT unit_name, source_type, output_mw\n"
+                "FROM power_unit_snapshots\n"
+                "WHERE fetched_at = (SELECT MAX(fetched_at) FROM power_unit_snapshots)\n"
+                "  AND output_mw IS NOT NULL\n"
+                "ORDER BY output_mw DESC\n"
+                "LIMIT 1;"
+            ),
+            "重點": "排序取極值務必排除 NULL:output_mw 可能為 NULL,不過濾的話 DESC 會把 NULL 排到最前、抓到空值。用 WHERE output_mw IS NOT NULL(或 NULLS LAST)。",
+        },
     ],
 }
+
+
+def get_report_notes() -> str:  # ← 新增的,放在 dict 後面
+    g = SEMANTIC_LAYER["global_notes"]
+    return f"{g['單位混用(最重要)']}\n\n{g['百分比欄位']}"
