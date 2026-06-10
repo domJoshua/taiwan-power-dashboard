@@ -1,8 +1,23 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
 
-from api.db import get_connection
+from db import get_connection
+from pipeline import run
+from query_executor import QueryExecutionError
+from sql_guard import UnsafeSQLError
 
 app = FastAPI()
+
+
+class QueryRequest(BaseModel):
+    """POST /query 的請求 body:一個中文問題字串。
+
+    FastAPI 看到這個型別宣告會自動:驗證 body 有 question 且為字串、
+    格式不符自動回 422、據此生成 /docs 的測試框。
+    = 在 web 邊界守門,讓 run() 能假設拿到的是合法字串(同 sql_guard 精神)。
+    """
+
+    question: str
 
 
 @app.get("/health")
@@ -20,3 +35,21 @@ def health_db():
         return {"db": "ok"}
     finally:
         conn.close()
+
+
+@app.post("/query")
+def query(req: QueryRequest):
+    """中文問題 → {report, sql, rows}。
+
+    把 pipeline.run() 搬進 web 入口:核心邏輯不動,只負責
+    「接 HTTP 請求 → 呼叫 run → 把兩類失敗轉成 HTTP 狀態碼」。
+    run() 回的 dict 由 FastAPI 自動轉成 JSON 三欄位回給使用者。
+    """
+    try:
+        return run(req.question)
+    except UnsafeSQLError as e:
+        # 失敗 D / SQL 不安全:翻譯階段擋下,屬使用者端問題 → 400
+        raise HTTPException(status_code=400, detail=str(e))
+    except QueryExecutionError as e:
+        # 失敗 A:執行階段炸了(LLM 生爛 SQL),屬伺服器端 → 500
+        raise HTTPException(status_code=500, detail=str(e))
