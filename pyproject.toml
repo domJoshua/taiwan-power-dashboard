@@ -1,0 +1,7 @@
+[tool.uv.workspace]
+members = [
+    "api",
+    "backend",
+    "mcp-server",
+    "lib/power-core",
+]

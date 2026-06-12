@@ -11,7 +11,7 @@
 import psycopg2
 from psycopg2.extras import RealDictCursor
 
-from db import get_connection
+from power_core.db import get_connection
 
 
 class QueryExecutionError(Exception):

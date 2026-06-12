@@ -15,8 +15,8 @@
 
 import json
 
-from llm_client import call_llm
-from semantic_layer import get_report_notes
+from power_core.llm_client import call_llm
+from power_core.semantic_layer import get_report_notes
 
 REPORT_SYSTEM_PROMPT = """你是台灣電力數據分析助手。根據使用者問題和查詢結果,寫一段簡潔的中文報告。
 

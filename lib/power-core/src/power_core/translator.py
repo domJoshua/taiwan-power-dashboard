@@ -5,9 +5,9 @@
 
 import sys
 
-from llm_client import call_llm  # ← 改:不再自己 import anthropic
-from prompt_builder import build_system_prompt, build_user_prompt
-from sql_guard import UnsafeSQLError, guard
+from power_core.llm_client import call_llm  # ← 改:不再自己 import anthropic
+from power_core.prompt_builder import build_system_prompt, build_user_prompt
+from power_core.sql_guard import UnsafeSQLError, guard
 
 # ── 刪除以下整段(移進 llm_client.py)──────────────
 # import os

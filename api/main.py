@@ -1,10 +1,10 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
-from db import get_connection
-from pipeline import run
-from query_executor import QueryExecutionError
-from sql_guard import UnsafeSQLError
+from power_core.db import get_connection
+from power_core.pipeline import run
+from power_core.query_executor import QueryExecutionError
+from power_core.sql_guard import UnsafeSQLError
 
 app = FastAPI()
 

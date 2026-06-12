@@ -17,10 +17,10 @@ run() 回 dict{report, sql, rows}:三樣真相一次吐出,呈現交呼叫端
 import json
 import sys
 
-from query_executor import QueryExecutionError, execute_query
-from report_writer import write_report
-from sql_guard import UnsafeSQLError
-from translator import translate
+from power_core.query_executor import QueryExecutionError, execute_query
+from power_core.report_writer import write_report
+from power_core.sql_guard import UnsafeSQLError
+from power_core.translator import translate
 
 
 def run(question: str) -> dict:
