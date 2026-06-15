@@ -1,26 +1,53 @@
 """
-Phase 5 步驟 1：最小可跑的 MCP server（假 tool）
-目的：先把「MCP 的形狀」單獨看清楚——tool 怎麼定義、server 怎麼跑。
-此時刻意不接 pipeline，把 MCP 殼和我的邏輯分開看。
+Phase 5：Taiwan Power MCP Server
+把 Text-to-SQL pipeline 包成 MCP tool（「查數據」工具）。
+
+核心邏輯（power_core.pipeline.run）一個字不用改——
+這裡只是「換一個入口」：從 HTTP endpoint（api）換成 MCP tool。
+呼應「真相一份、呈現分流」：run() 回 dict，MCP 把它組成字串回給 AI。
 """
 
+import json
 import sys
+from pathlib import Path
 
-from mcp.server.fastmcp import FastMCP
+from dotenv import load_dotenv
 
-# 建一個 server，給它名字（會顯示在 Claude Desktop / Inspector 裡）
+# 入口職責：先載入環境，再 import 用到 key 的 power_core
+# 辦法 Y：以本檔位置為錨，穩定指向同目錄的 .env（不靠啟動點）
+load_dotenv(Path(__file__).parent / ".env")
+
+from mcp.server.fastmcp import FastMCP  # noqa: E402
+from power_core.pipeline import run  # noqa: E402
+
 mcp = FastMCP("taiwan-power")
 
 
 @mcp.tool()
-def fake_query(question: str) -> str:
-    """假的電力查詢工具：步驟 3 會換成真的 pipeline。
-    現在只回固定字串，用來驗證 tool 能被呼叫。"""
-    # stdio 的坑：log 要印到 stderr，不能用一般 print（會污染走 stdout 的協定訊息）
-    print(f"[server] fake_query 被呼叫，question={question}", file=sys.stderr)
-    return f"（假回應）你問了：{question}。步驟 3 這裡會接真 pipeline。"
+def query_power_data(question: str) -> str:
+    """用自然語言查詢台灣電力數據，回傳中文報告。
+
+    可回答：機組負載、能源別發電佔比、備轉容量燈號、歷史趨勢等。
+    無法回答未來預測（如「明天會不會缺電」）。
+
+    Args:
+        question: 中文的電力數據問題，例如「過去24小時負載最大的機組」
+    """
+    print(f"[server] query_power_data 被呼叫：{question}", file=sys.stderr)
+
+    # run() 回 dict{report, sql, rows}（真相一份）
+    result = run(question)
+
+    # MCP 這個呈現端：組成一個字串回給 AI（官方建議回 text，不回裸 dict）
+    # 附 SQL + 原始數字 = 延續「讓控制可見、失敗可核對」的策略
+    rows_json = json.dumps(result["rows"], default=str, ensure_ascii=False, indent=2)
+    return (
+        f"{result['report']}\n\n"
+        f"--- 以下供核對 ---\n"
+        f"執行的 SQL：\n{result['sql']}\n\n"
+        f"原始查詢結果：\n{rows_json}"
+    )
 
 
 if __name__ == "__main__":
-    # transport="stdio"：Claude Desktop 把這支當子程序叫起來，用標準輸入輸出溝通
     mcp.run(transport="stdio")

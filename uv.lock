@@ -536,10 +536,14 @@ version = "0.1.0"
 source = { virtual = "mcp-server" }
 dependencies = [
     { name = "mcp", extra = ["cli"] },
+    { name = "power-core" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "mcp", extras = ["cli"], specifier = ">=1.27.2" }]
+requires-dist = [
+    { name = "mcp", extras = ["cli"], specifier = ">=1.27.2" },
+    { name = "power-core", editable = "lib/power-core" },
+]
 
 [[package]]
 name = "mdurl"
