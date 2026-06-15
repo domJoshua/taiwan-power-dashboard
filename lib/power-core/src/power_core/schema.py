@@ -4,7 +4,7 @@
 資料來源:information_schema.columns(PostgreSQL 內建系統視圖)。
 """
 
-from db import get_connection
+from power_core.db import get_connection
 
 # 我們關心的三張表(ODS 兩張 + DWH 一張)
 TARGET_TABLES = (

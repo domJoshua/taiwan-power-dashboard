@@ -10,8 +10,8 @@
   user   = 使用者這次的中文問題(每次不同)
 """
 
-from schema import get_schema_info
-from semantic_layer import SEMANTIC_LAYER
+from power_core.schema import get_schema_info
+from power_core.semantic_layer import SEMANTIC_LAYER
 
 
 def _format_schema(schema: dict) -> str:

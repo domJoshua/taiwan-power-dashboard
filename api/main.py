@@ -1,10 +1,18 @@
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
+from pathlib import Path
 
-from db import get_connection
-from pipeline import run
-from query_executor import QueryExecutionError
-from sql_guard import UnsafeSQLError
+from dotenv import load_dotenv
+
+# 入口職責：先載入環境，再 import 用到 key 的 power_core
+# 辦法 Y：以本檔位置為錨，穩定指向同目錄的 .env（指 api/.env）
+load_dotenv(Path(__file__).parent / ".env")
+
+from fastapi import FastAPI, HTTPException  # noqa: E402
+from pydantic import BaseModel  # noqa: E402
+
+from power_core.db import get_connection  # noqa: E402
+from power_core.pipeline import run  # noqa: E402
+from power_core.query_executor import QueryExecutionError  # noqa: E402
+from power_core.sql_guard import UnsafeSQLError  # noqa: E402
 
 app = FastAPI()
 
