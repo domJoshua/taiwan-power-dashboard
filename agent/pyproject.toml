@@ -1,0 +1,11 @@
+[project]
+name = "agent"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic-ai",
+]
+
+[tool.uv.sources]
+# agent 不直接依賴 power-core,它透過 MCP 連 mcp-server
+# 所以這裡「故意」不宣告 power-core(跟 api/mcp 不同,這是路徑 B 的特徵)
